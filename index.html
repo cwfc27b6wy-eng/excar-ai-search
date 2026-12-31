@@ -1,0 +1,126 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EXCAR AI Search</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#091321;color:#f5f7fa;font-family:Arial,sans-serif}
+header{padding:20px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #26364a}
+.logo{font-size:25px;font-weight:800;letter-spacing:2px}
+.logo span{color:#4c9cff}
+select,input,button{border:1px solid #35465c;border-radius:9px;padding:12px;background:#0b1726;color:white;font-size:14px;max-width:100%}
+button{cursor:pointer}
+.primary{background:#4c9cff;color:#071321;font-weight:bold}
+nav{display:flex;gap:8px;padding:15px;overflow:auto}
+nav button{white-space:nowrap}
+main{padding:16px;max-width:1100px;margin:auto}
+h1{font-size:27px}
+.muted{color:#b9c5d3;font-size:13px}
+.demo{display:inline-block;color:#ffcf70;border:1px solid #8c692b;padding:5px 9px;border-radius:6px;font-size:11px}
+.panel{background:#111f30;border:1px solid #263a50;border-radius:14px;padding:17px;margin:15px 0}
+.filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{color:#b9c5d3;font-size:12px}
+.field input,.field select{width:100%}
+.actions{display:flex;gap:10px;margin-top:15px;flex-wrap:wrap}
+.car{display:grid;grid-template-columns:100px 1fr;gap:14px;align-items:center;border-bottom:1px solid #29394b;padding:15px 0}
+.photo{height:82px;border-radius:9px;background:#26384c;display:grid;place-items:center;font-size:30px}
+.car h3{margin:0 0 7px;font-size:16px}
+.car p{margin:5px 0;color:#b9c5d3;font-size:13px}
+.hidden{display:none}
+footer{text-align:center;padding:25px;color:#8292a5;font-size:12px}
+@media(min-width:700px){.filters{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">EX<span>CAR</span></div>
+<select id="language">
+<option>Русский</option><option>English</option><option>Тоҷикӣ</option><option>العربية</option><option>Türkçe</option>
+</select>
+</header>
+<nav>
+<button onclick="showPage('search')">Поиск авто</button>
+<button onclick="showPage('favorites')">★ Избранное</button>
+<button onclick="showPage('alerts')">Уведомления</button>
+</nav>
+<main>
+<section id="search">
+<h1>EXCAR AI Search</h1>
+<p class="muted">Поиск автомобилей из Южной Кореи для покупателей по всему миру.</p>
+<span class="demo">DEMO · ТЕСТОВЫЕ ДАННЫЕ</span>
+<div class="panel">
+<h2>Параметры поиска</h2>
+<div class="filters">
+<div class="field"><label>Марка</label><select id="brand"><option>BMW</option><option>Mercedes-Benz</option><option>Toyota</option><option>Lexus</option><option>Hyundai</option><option>Kia</option></select></div>
+<div class="field"><label>Модель</label><input id="model" value="520d"></div>
+<div class="field"><label>Год от</label><input id="yearMin" type="number" value="2019"></div>
+<div class="field"><label>Год до</label><input id="yearMax" type="number" value="2022"></div>
+<div class="field"><label>Максимальная цена (₩)</label><input id="price" type="number" value="20000000"></div>
+<div class="field"><label>Максимальный пробег (км)</label><input id="mileage" type="number" value="100000"></div>
+<div class="field"><label>Состояние</label><select id="accident"><option value="all">Любое</option><option value="no">Без ДТП</option><option value="yes">Было ДТП</option></select></div>
+<div class="field"><label>Источник</label><select id="source"><option value="all">Все источники</option><option>Encar</option><option>KB차차차</option><option>K Car</option><option>Other</option></select></div>
+</div>
+<div class="actions"><button class="primary" onclick="searchCars()">Найти автомобили</button><button onclick="resetFilters()">Сбросить</button></div>
+</div>
+<div class="panel"><h2>Результаты <span class="demo">DEMO</span></h2><p class="muted" id="count"></p><div id="results"></div></div>
+</section>
+<section id="favorites" class="hidden"><h1>★ Избранное</h1><div class="panel" id="favoriteResults"></div></section>
+<section id="alerts" class="hidden">
+<h1>Настройки уведомлений</h1>
+<div class="panel">
+<span class="demo">DEMO · РЕАЛЬНЫЕ УВЕДОМЛЕНИЯ НЕ ПОДКЛЮЧЕНЫ</span>
+<div class="field"><label>Название поиска</label><input id="alertName" value="BMW 520d"></div>
+<div class="field"><label>Частота</label><select id="frequency"><option>Сразу после появления объявления</option><option>Каждый час</option><option>Один раз в день</option></select></div>
+<p><label><input type="checkbox" id="alertEnabled" checked> Включить уведомления (демо)</label></p>
+<button class="primary" onclick="saveAlert()">Сохранить настройки</button>
+<p id="alertStatus" class="muted"></p>
+</div>
+</section>
+</main>
+<footer>EXCAR · FROM KOREA TO THE WORLD<br>Первая демонстрационная версия</footer>
+<script>
+const demoCars=[
+{id:1,year:2020,km:72000,price:18500000,source:"Encar",accident:"no"},
+{id:2,year:2019,km:89000,price:16800000,source:"KB차차차",accident:"no"},
+{id:3,year:2021,km:65000,price:21000000,source:"K Car",accident:"no"},
+{id:4,year:2022,km:54000,price:23500000,source:"Other",accident:"yes"}
+];
+let favorites=[];
+function showPage(page){
+["search","favorites","alerts"].forEach(id=>document.getElementById(id).classList.toggle("hidden",id!==page));
+if(page==="favorites")renderFavorites();
+}
+function searchCars(){
+const min=Number(document.getElementById("yearMin").value),max=Number(document.getElementById("yearMax").value);
+const price=Number(document.getElementById("price").value),km=Number(document.getElementById("mileage").value);
+const source=document.getElementById("source").value,accident=document.getElementById("accident").value;
+const found=demoCars.filter(car=>car.year>=min&&car.year<=max&&car.price<=price&&car.km<=km&&(source==="all"||car.source===source)&&(accident==="all"||car.accident===accident));
+document.getElementById("count").textContent=found.length+" демонстрационных вариантов";
+renderCars(found,"results");
+}
+function renderCars(cars,target){
+const el=document.getElementById(target);
+if(!cars.length){el.innerHTML="<p>Подходящих DEMO вариантов нет.</p>";return;}
+el.innerHTML=cars.map(car=>`<div class="car"><div class="photo">🚘</div><div><h3>${document.getElementById("brand").value} ${document.getElementById("model").value} · ${car.year}</h3><p>Пробег: ${car.km.toLocaleString("ru-RU")} км</p><p>Цена: ${car.price.toLocaleString("ru-RU")} ₩</p><p>Источник: ${car.source} · ДТП: ${car.accident==="no"?"Без ДТП (DEMO)":"Было ДТП (DEMO)"}</p><span class="demo">НЕ РЕАЛЬНОЕ ОБЪЯВЛЕНИЕ</span><br><button onclick="toggleFavorite(${car.id})">${favorites.includes(car.id)?"★ Убрать из избранного":"☆ В избранное"}</button></div></div>`).join("");
+}
+function toggleFavorite(id){favorites=favorites.includes(id)?favorites.filter(x=>x!==id):[...favorites,id];searchCars();renderFavorites();}
+function renderFavorites(){renderCars(demoCars.filter(car=>favorites.includes(car.id)),"favoriteResults");}
+function resetFilters(){
+document.getElementById("brand").value="BMW";document.getElementById("model").value="520d";
+document.getElementById("yearMin").value=2019;document.getElementById("yearMax").value=2022;
+document.getElementById("price").value=20000000;document.getElementById("mileage").value=100000;
+document.getElementById("accident").value="all";document.getElementById("source").value="all";searchCars();
+}
+function saveAlert(){document.getElementById("alertStatus").textContent="Настройки сохранены в демонстрационном интерфейсе. Реальные уведомления ещё не подключены.";}
+document.getElementById("brand").addEventListener("change",e=>{
+const models={BMW:"520d","Mercedes-Benz":"E220d",Toyota:"Camry",Lexus:"ES 300h",Hyundai:"Sonata",Kia:"K5"};
+document.getElementById("model").value=models[e.target.value];
+});
+searchCars();
+</script>
+</body>
+</html>
